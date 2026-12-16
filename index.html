@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Blackball-Chrono</title>
+<style>
+:root{--bg:#0b1d14;--panel:#12301f;--ink:#f2f7f3;--mute:#8fb5a0;--ok:#2ecc71;--warn:#f5a623;--bad:#e74c3c;--acc:#f5d442}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
+#app{height:100dvh;display:grid;grid-template-rows:1fr auto 1fr;grid-template-areas:"a" "bar" "b";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#p0{grid-area:a}#p1{grid-area:b}#bar{grid-area:bar}
+@media (orientation:landscape){
+ #app{grid-template-rows:1fr;grid-template-columns:1fr auto 1fr;grid-template-areas:"a bar b"}
+ #bar{flex-direction:column}
+}
+.panel{margin:6px;border-radius:18px;background:var(--panel);border:4px solid transparent;display:flex;align-items:center;justify-content:center;position:relative;transition:background .2s,border-color .2s,opacity .2s;opacity:.55}
+.panel.active{opacity:1;border-color:var(--ok);background:#17432b}
+.panel.active.low{border-color:var(--warn)}
+.panel.active.crit{border-color:var(--bad);background:#4a1b1b;animation:pulse .5s infinite alternate}
+.panel.foul{border-color:var(--bad);opacity:1}
+@keyframes pulse{to{background:#6a2020}}
+.inner{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:8px}
+@media (orientation:portrait){ body.face #p0 .inner{transform:rotate(180deg)} }
+.name{font-size:clamp(18px,4.5vmin,34px);color:var(--mute);font-weight:600}
+.time{font-size:clamp(72px,24vmin,220px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.status{min-height:2.6em;text-align:center;font-size:clamp(15px,3.6vmin,26px);font-weight:700;display:flex;align-items:center}
+.status.bad{color:var(--bad)}.status.ok{color:var(--ok)}.status.hint{color:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{font:inherit;color:var(--ink);background:#23503a;border:2px solid #2f6a4b;border-radius:14px;padding:12px 18px;font-size:clamp(15px,3.4vmin,24px);font-weight:700;cursor:pointer}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35}
+button.ext{background:#6b4e00;border-color:var(--acc)}
+.badge{background:#0006;border-radius:12px;padding:6px 12px;font-size:clamp(13px,3vmin,20px);color:var(--mute)}
+#bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:4px 8px}
+#bar button{padding:10px 14px;font-size:clamp(14px,3vmin,20px)}
+dialog{border:none;border-radius:18px;background:#10281b;color:var(--ink);width:min(92vw,460px);padding:20px}
+dialog::backdrop{background:#000a}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0;font-weight:600}
+input[type=text],input[type=number]{font:inherit;background:#0b1d14;color:var(--ink);border:2px solid #2f6a4b;border-radius:10px;padding:8px 10px;width:150px;font-size:18px}
+input[type=checkbox]{width:26px;height:26px}
+h2{margin:0 0 6px}
+.who{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.who button{flex:1}
+small{color:var(--mute)}
+</style>
+</head>
+<body class="face">
+<div id="app">
+  <section class="panel" id="p0"><div class="inner">
+    <div class="name" id="n0"></div><div class="time" id="t0"></div><div class="status" id="s0"></div>
+    <div class="row"><button class="ext" id="e0">+ Extension</button><span class="badge" id="f0"></span></div>
+  </div></section>
+
+  <div id="bar">
+    <button id="bPause">⏸ Pause</button>
+    <button id="bUndo">↶ Annuler</button>
+    <button id="bNew">🔄 Nouvelle partie</button>
+    <button id="bSet">⚙</button>
+  </div>
+
+  <section class="panel" id="p1"><div class="inner">
+    <div class="name" id="n1"></div><div class="time" id="t1"></div><div class="status" id="s1"></div>
+    <div class="row"><button class="ext" id="e1">+ Extension</button><span class="badge" id="f1"></span></div>
+  </div></section>
+</div>
+
+<dialog id="dSet">
+  <h2>Réglages</h2>
+  <label>Joueur 1 <input type="text" id="cN0" maxlength="20"></label>
+  <label>Joueur 2 <input type="text" id="cN1" maxlength="20"></label>
+  <label>Temps par coup (s) <input type="number" id="cShot" min="10" max="300"></label>
+  <label>Extension (s) <input type="number" id="cExt" min="10" max="300"></label>
+  <label>Alerte rouge à (s) <input type="number" id="cCrit" min="3" max="30"></label>
+  <label>Sons et vibrations <input type="checkbox" id="cSound"></label>
+  <label>Joueur 1 en face (écran retourné en portrait) <input type="checkbox" id="cFace"></label>
+  <small>Les durées s'appliquent à la prochaine partie.</small>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="cOk">OK</button></div>
+</dialog>
+
+<dialog id="dNew">
+  <h2>Nouvelle partie</h2>
+  <div id="newScore" style="margin-bottom:8px"></div>
+  <div>Qui casse ?</div>
+  <div class="who"><button id="w0"></button><button id="w1"></button><button id="wR">🎲 Tirage</button></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="wC">Annuler</button></div>
+</dialog>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const DEF={n:["Joueur 1","Joueur 2"],shot:60,ext:60,crit:10,sound:true,face:true};
+let cfg=Object.assign({},DEF,JSON.parse(localStorage.getItem('bbc-cfg')||'{}'));
+let S=null, audio=null, lastBeep=-1, wake=null;
+
+function save(){localStorage.setItem('bbc-cfg',JSON.stringify(cfg));}
+function now(){return performance.now();}
+
+function newGame(first){
+  S={turn:first,phase:'ready',rem:cfg.shot*1000,deadline:0,
+     p:[{ext:true,fouls:0},{ext:true,fouls:0}],offender:-1,hist:[]};
+  lastBeep=-1; render();
+}
+function curRem(){return S.phase==='run'?Math.max(0,S.deadline-now()):S.rem;}
+function snap(){S.hist.push(JSON.stringify({turn:S.turn,rem:Math.max(curRem(),3000),p:S.p,offender:S.offender,phase:S.phase}));if(S.hist.length>20)S.hist.shift();}
+function startRun(){S.phase='run';S.deadline=now()+S.rem;S.offender=-1;lastBeep=-1;ensureAudio();lockScreen();}
+
+function ensureAudio(){
+  if(!cfg.sound)return;
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();}catch(e){}
+}
+function beep(freq,ms,vol){
+  if(!cfg.sound||!audio)return;
+  try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type='square';g.gain.value=vol||.15;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+ms/1000);}catch(e){}
+}
+function vib(p){if(cfg.sound&&navigator.vibrate)try{navigator.vibrate(p);}catch(e){}}
+async function lockScreen(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null;});}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.phase==='run')lockScreen();});
+
+function endShot(){
+  if(!S)return;
+  if(S.phase==='ready'||S.phase==='foul'||S.phase==='pause'){ if(S.phase==='pause'){S.phase='run';startRun();} else {startRun();} render();return; }
+  if(S.phase!=='run')return;
+  snap(); S.turn^=1; S.rem=cfg.shot*1000; startRun(); beep(660,60,.08); render();
+}
+function useExt(i){
+  if(!S||i!==S.turn||!S.p[i].ext)return;
+  if(S.phase!=='run'&&S.phase!=='pause')return;
+  snap(); S.p[i].ext=false;
+  const r=curRem()+cfg.ext*1000; S.rem=r;
+  if(S.phase==='run')S.deadline=now()+r;
+  lastBeep=-1; beep(880,120,.1); render();
+}
+function foul(){
+  snap();
+  S.p[S.turn].fouls++; S.offender=S.turn; S.turn^=1; S.rem=cfg.shot*1000; S.phase='foul';
+  beep(180,900,.25); vib([400,100,400]); render();
+}
+function togglePause(){
+  if(!S)return;
+  if(S.phase==='run'){S.rem=curRem();S.phase='pause';}
+  else if(S.phase==='pause'){startRun();}
+  render();
+}
+function undo(){
+  if(!S||!S.hist.length)return;
+  const h=JSON.parse(S.hist.pop());
+  S.turn=h.turn;S.rem=h.rem;S.p=h.p;S.offender=h.offender;S.phase='pause';
+  render();
+}
+
+function fmt(ms,active){
+  const s=ms/1000;
+  if(active&&s<cfg.crit) return (Math.ceil(ms/100)/10).toFixed(1);
+  return String(Math.ceil(s));
+}
+function render(){
+  if(!S)return;
+  document.body.classList.toggle('face',!!cfg.face);
+  const rem=curRem();
+  for(let i=0;i<2;i++){
+    const P=$('p'+i),active=S.turn===i;
+    $('n'+i).textContent=cfg.n[i];
+    $('t'+i).textContent=fmt(active?rem:cfg.shot*1000,active);
+    const low=active&&S.phase==='run'&&rem<=cfg.crit*1500&&rem>cfg.crit*1000;
+    const crit=active&&S.phase==='run'&&rem<=cfg.crit*1000;
+    P.className='panel'+(active?' active':'')+(low?' low':'')+(crit?' crit':'')+(S.offender===i?' foul':'');
+    let st='',cl='';
+    if(S.offender===i){st='⛔ FAUTE : temps dépassé';cl='bad';}
+    else if(active&&S.phase==='foul'){st='Bille en main ! Touchez pour lancer le chrono';cl='hint';}
+    else if(active&&S.phase==='ready'){st='À vous de casser : touchez pour lancer';cl='hint';}
+    else if(active&&S.phase==='pause'){st='⏸ En pause : touchez pour reprendre';cl='hint';}
+    else if(active&&S.phase==='run'){st='Touchez après votre coup';cl='ok';}
+    const el=$('s'+i);el.textContent=st;el.className='status '+cl;
+    const b=$('e'+i);
+    b.disabled=!(S.p[i].ext&&active&&(S.phase==='run'||S.phase==='pause'));
+    b.textContent=S.p[i].ext?'+ Extension (+'+cfg.ext+' s)':'Extension utilisée';
+    $('f'+i).textContent='Fautes : '+S.p[i].fouls;
+  }
+  $('bPause').textContent=S.phase==='pause'?'▶ Reprendre':'⏸ Pause';
+  $('bPause').disabled=!(S.phase==='run'||S.phase==='pause');
+  $('bUndo').disabled=!S.hist.length;
+}
+function tick(){
+  if(S&&S.phase==='run'){
+    const rem=S.deadline-now();
+    if(rem<=0){foul();return;}
+    const sec=Math.ceil(rem/1000);
+    if(sec<=5&&sec!==lastBeep){lastBeep=sec;beep(sec<=2?1000:760,90,.12);}
+    render();
+  }
+}
+setInterval(tick,100);
+
+// tap on active panel = end of shot
+for(let i=0;i<2;i++){
+  $('p'+i).addEventListener('click',e=>{
+    if(e.target.closest('button'))return;
+    if(S&&S.turn===i)endShot();
+  });
+  $('e'+i).addEventListener('click',e=>{e.stopPropagation();useExt(i);});
+}
+$('bPause').onclick=togglePause;
+$('bUndo').onclick=undo;
+
+// settings
+function fillCfg(){$('cN0').value=cfg.n[0];$('cN1').value=cfg.n[1];$('cShot').value=cfg.shot;$('cExt').value=cfg.ext;$('cCrit').value=cfg.crit;$('cSound').checked=cfg.sound;$('cFace').checked=cfg.face;}
+$('bSet').onclick=()=>{fillCfg();$('dSet').showModal();};
+$('cOk').onclick=()=>{
+  cfg.n=[$('cN0').value.trim()||'Joueur 1',$('cN1').value.trim()||'Joueur 2'];
+  const num=(id,d,mi,ma)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:Math.min(ma,Math.max(mi,v));};
+  cfg.shot=num('cShot',60,10,300);cfg.ext=num('cExt',60,10,300);cfg.crit=num('cCrit',10,3,30);
+  cfg.sound=$('cSound').checked;cfg.face=$('cFace').checked;
+  save();$('dSet').close();
+  if(S&&(S.phase==='ready')){S.rem=cfg.shot*1000;}
+  render();
+};
+// new game
+$('bNew').onclick=()=>{
+  $('w0').textContent=cfg.n[0]+' casse';$('w1').textContent=cfg.n[1]+' casse';
+  $('newScore').innerHTML=S?('<small>Partie en cours : fautes '+cfg.n[0]+' '+S.p[0].fouls+' · '+cfg.n[1]+' '+S.p[1].fouls+'</small>'):'';
+  $('dNew').showModal();
+};
+function begin(first){$('dNew').close();if(S&&S.phase==='run')S.phase='pause';newGame(first);ensureAudio();}
+$('w0').onclick=()=>begin(0);$('w1').onclick=()=>begin(1);
+$('wR').onclick=()=>begin(Math.random()<.5?0:1);
+$('wC').onclick=()=>$('dNew').close();
+
+// keyboard (tests sur ordinateur)
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return;
+  if(e.code==='Space'){e.preventDefault();endShot();}
+  else if(e.key==='e'||e.key==='E')useExt(S?S.turn:0);
+  else if(e.key==='p'||e.key==='P')togglePause();
+  else if(e.key==='z'||e.key==='Z')undo();
+});
+
+newGame(0);
+$('bNew').click();
+})();
+</script>
+</body>
+</html>
