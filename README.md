@@ -6,7 +6,7 @@ Valeurs par défaut pour la soirée : 60 s par coup, extension de 60 s (officiel
 
 ## Utilisation
 - Ouvrir `index.html` dans le navigateur du téléphone ou de la tablette (un seul fichier, aucun réseau nécessaire).
-- Poser le téléphone entre les deux joueurs. En portrait, la moitié du joueur 1 est retournée pour lui faire face.
+- Poser le téléphone entre les deux joueurs. Option ⚙ « Joueur 1 en face » : retourne la moitié du joueur 1 en portrait (désactivée par défaut).
 - Touchez **votre moitié d'écran** quand votre coup est terminé : le chrono passe à l'adversaire.
 - **+ Extension** : ajoute la durée d'extension au coup en cours, une seule fois par joueur et par partie.
 - Temps dépassé : faute, compteur de fautes, bille en main pour l'adversaire. Son chrono ne démarre qu'au toucher.

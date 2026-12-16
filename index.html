@@ -47,7 +47,7 @@ h2{margin:0 0 6px}
 small{color:var(--mute)}
 </style>
 </head>
-<body class="face">
+<body>
 <div id="app">
   <section class="panel" id="p0"><div class="inner">
     <div class="name" id="n0"></div><div class="time" id="t0"></div><div class="status" id="s0"></div>
@@ -91,7 +91,7 @@ small{color:var(--mute)}
 <script>
 (function(){
 const $=id=>document.getElementById(id);
-const DEF={n:["Joueur 1","Joueur 2"],shot:60,ext:60,crit:10,sound:true,face:true};
+const DEF={n:["Joueur 1","Joueur 2"],shot:60,ext:60,crit:10,sound:true,face:false};
 let cfg=Object.assign({},DEF,JSON.parse(localStorage.getItem('bbc-cfg')||'{}'));
 let S=null, audio=null, lastBeep=-1, wake=null;
 
