@@ -33,6 +33,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 button{font:inherit;color:var(--ink);background:#23503a;border:2px solid #2f6a4b;border-radius:14px;padding:12px 18px;font-size:clamp(15px,3.4vmin,24px);font-weight:700;cursor:pointer}
 button:active{transform:scale(.96)}
 button:disabled{opacity:.35}
+button.pk{background:#1f5f8a;border-color:#4aa3d8}
 button.ext{background:#6b4e00;border-color:var(--acc)}
 .badge{background:#0006;border-radius:12px;padding:6px 12px;font-size:clamp(13px,3vmin,20px);color:var(--mute)}
 #bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:4px 8px}
@@ -51,7 +52,7 @@ small{color:var(--mute)}
 <div id="app">
   <section class="panel" id="p0"><div class="inner">
     <div class="name" id="n0"></div><div class="time" id="t0"></div><div class="status" id="s0"></div>
-    <div class="row"><button class="ext" id="e0">+ Extension</button><span class="badge" id="f0"></span></div>
+    <div class="row"><button class="pk" id="k0">🎱 Bille empochée</button><button class="ext" id="e0">+ Extension</button><span class="badge" id="f0"></span></div>
   </div></section>
 
   <div id="bar">
@@ -63,7 +64,7 @@ small{color:var(--mute)}
 
   <section class="panel" id="p1"><div class="inner">
     <div class="name" id="n1"></div><div class="time" id="t1"></div><div class="status" id="s1"></div>
-    <div class="row"><button class="ext" id="e1">+ Extension</button><span class="badge" id="f1"></span></div>
+    <div class="row"><button class="pk" id="k1">🎱 Bille empochée</button><button class="ext" id="e1">+ Extension</button><span class="badge" id="f1"></span></div>
   </div></section>
 </div>
 
@@ -125,6 +126,10 @@ function endShot(){
   if(S.phase!=='run')return;
   snap(); S.turn^=1; S.rem=cfg.shot*1000; startRun(); beep(660,60,.08); render();
 }
+function pocket(i){
+  if(!S||i!==S.turn||S.phase!=='run')return;
+  snap(); S.rem=cfg.shot*1000; startRun(); beep(520,60,.08); vib(40); render();
+}
 function useExt(i){
   if(!S||i!==S.turn||!S.p[i].ext)return;
   if(S.phase!=='run'&&S.phase!=='pause')return;
@@ -172,10 +177,11 @@ function render(){
     else if(active&&S.phase==='foul'){st='Bille en main ! Touchez pour lancer le chrono';cl='hint';}
     else if(active&&S.phase==='ready'){st='À vous de casser : touchez pour lancer';cl='hint';}
     else if(active&&S.phase==='pause'){st='⏸ En pause : touchez pour reprendre';cl='hint';}
-    else if(active&&S.phase==='run'){st='Touchez après votre coup';cl='ok';}
+    else if(active&&S.phase==='run'){st='Raté : touchez l\'écran · Empochée : 🎱';cl='ok';}
     const el=$('s'+i);el.textContent=st;el.className='status '+cl;
     const b=$('e'+i);
     b.disabled=!(S.p[i].ext&&active&&(S.phase==='run'||S.phase==='pause'));
+    $('k'+i).disabled=!(active&&S.phase==='run');
     b.textContent=S.p[i].ext?'+ Extension (+'+cfg.ext+' s)':'Extension utilisée';
     $('f'+i).textContent='Fautes : '+S.p[i].fouls;
   }
@@ -201,6 +207,7 @@ for(let i=0;i<2;i++){
     if(S&&S.turn===i)endShot();
   });
   $('e'+i).addEventListener('click',e=>{e.stopPropagation();useExt(i);});
+  $('k'+i).addEventListener('click',e=>{e.stopPropagation();pocket(i);});
 }
 $('bPause').onclick=togglePause;
 $('bUndo').onclick=undo;
@@ -233,6 +240,7 @@ document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return;
   if(e.code==='Space'){e.preventDefault();endShot();}
   else if(e.key==='e'||e.key==='E')useExt(S?S.turn:0);
+  else if(e.key==='b'||e.key==='B')pocket(S?S.turn:0);
   else if(e.key==='p'||e.key==='P')togglePause();
   else if(e.key==='z'||e.key==='Z')undo();
 });
